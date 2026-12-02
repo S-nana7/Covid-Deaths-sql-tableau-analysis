@@ -44,7 +44,7 @@
 </p>
 
 <p>
-  <a href="sql/covid_data_exploration.sql">View the SQL analysis</a>
+  <a href="https://github.com/S-nana7/Covid-Deaths-sql-tableau-analysis/blob/main/SQL%20Queries">View the SQL analysis</a>
 </p>
 
 <h2>Tableau Dashboard</h2>
@@ -60,15 +60,12 @@
 <h2>Dataset</h2>
 
 <p>
-  Add the original source link for the dataset you used here.
+  Add the original source link for the dataset used here.
 </p>
 
 <p>
-  Example: <a href="https://ourworldindata.org/coronavirus">Our World in Data – COVID-19 Dataset</a>
-</p>
-
-<h2>Disclaimer</h2>
-
+<a href="https://docs.google.com/spreadsheets/d/1hzY9pElL0F0Mz3Q5OMIDhexOySsihApd/edit?usp=sharing&ouid=114597251113257280245&rtpof=true&sd=true">Covid vaccinations dataset</a>
 <p>
-  This project was created for educational and portfolio purposes. The analysis is based on the available dataset and should not be treated as an official public-health report.
+  <a href="https://docs.google.com/spreadsheets/d/1YDSRZsm7R2OXT3gwwUNnk72Cj3qnScaM/edit?usp=sharing&ouid=114597251113257280245&rtpof=true&sd=true">Covid Deaths dataset</a>
 </p>
+

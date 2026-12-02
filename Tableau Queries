@@ -1,0 +1,53 @@
+--1
+
+Select continent, SUM(cast(new_deaths as int)) as total_deaths
+From PortfolioProject..CovidDeaths
+where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Group by continent
+order by 2
+
+--2
+
+SELECT 
+    location,
+    SUM(new_deaths) AS TotalDeathCount
+FROM PortfolioProject..CovidDeaths
+WHERE continent IS NOT NULL
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+GROUP BY location
+ORDER BY TotalDeathCount DESC
+
+--3
+
+Select location, population, 
+        MAX (total_cases) AS HighestInfectionCount, 
+        MAX
+        (
+            CASE 
+            WHEN population = 0 OR population IS NULL THEN NULL
+            ELSE (CAST(total_cases AS FLOAT) / CAST(population AS FLOAT)) * 100
+        END
+    ) AS PercentPopulationInfected
+From PortfolioProject..CovidDeaths
+Where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Group By location, population
+Order By 4 DESC
+
+--4
+
+Select location, population, date,
+        MAX (total_cases) AS HighestInfectionCount, 
+        MAX
+        (
+            CASE 
+            WHEN population = 0 OR population IS NULL THEN NULL
+            ELSE (CAST(total_cases AS FLOAT) / CAST(population AS FLOAT)) * 100
+        END
+    ) AS PercentPopulationInfected
+From PortfolioProject..CovidDeaths
+Where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Group By location, population, date
+Order By 4 DESC

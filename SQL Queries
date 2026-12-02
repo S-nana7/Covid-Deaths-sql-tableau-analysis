@@ -1,0 +1,181 @@
+Covid vaccinations dataset: https://docs.google.com/spreadsheets/d/1hzY9pElL0F0Mz3Q5OMIDhexOySsihApd/edit?usp=sharing&ouid=114597251113257280245&rtpof=true&sd=true
+Covid deaths dataset: https://docs.google.com/spreadsheets/d/1YDSRZsm7R2OXT3gwwUNnk72Cj3qnScaM/edit?usp=sharing&ouid=114597251113257280245&rtpof=true&sd=true
+
+COVID ANALYSIS SQL statements 
+Select *
+From PortfolioProject..CovidDeaths
+Where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Order by 3,4
+
+--Select *
+--From PortfolioProject..CovidVaccinations
+--Order by 3,4
+
+ALTER TABLE PortfolioProject..CovidDeaths
+ALTER COLUMN total_deaths Float;
+
+ALTER TABLE PortfolioProject..CovidDeaths
+ALTER COLUMN total_cases Float;
+
+Select location, date, total_cases, new_cases, total_deaths, population
+From PortfolioProject..CovidDeaths
+Where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Order by 1,2
+
+--Looking at Total Cases vs Total Deaths
+--Shows likelihood of dying if you contracted covid in Kenya in 2020
+
+Select location, date, total_cases, total_deaths, (total_deaths /total_cases) * 100 as DeathPercantage
+From PortfolioProject..CovidDeaths
+Where location like '%Kenya%'
+Order by 1,2
+
+--Looking at the Total Cases Vs Population
+--Shows what percentage of population got covid
+
+Select location, date, population, total_cases, (total_cases / population) * 100 as ContractionRate
+From PortfolioProject..CovidDeaths
+Where location like '%Kenya%'
+Order by 1,2
+
+--Looking at Countries with Highest Infection Rate Conpared to Population
+
+Select location, population, 
+        MAX (total_cases) AS HighestInfectionCount, 
+        MAX
+        (
+            CASE 
+            WHEN population = 0 OR population IS NULL THEN NULL
+            ELSE (CAST(total_cases AS FLOAT) / CAST(population AS FLOAT)) * 100
+        END
+    ) AS PercentPopulationInfected
+From PortfolioProject..CovidDeaths
+Where continent is not null
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Group By location, population
+Order By 4 DESC
+
+--Showing Countries with the Highest Death Count per population
+
+Select location, 
+        MAX (total_deaths) AS HighestDeathCount
+From PortfolioProject..CovidDeaths
+Where continent IS NOT NULL
+AND location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Group By location
+Order by HighestDeathCount desc
+
+--Showing the Continents with the highest death count per population
+
+Select continent, 
+        MAX (total_deaths) AS HighestDeathCount
+From PortfolioProject..CovidDeaths
+Where continent IS NOT NULL AND continent <> '' --added second part to remove all blanks stored as empty text instead of null
+Group By continent
+Order by HighestDeathCount desc
+
+-- Daily Global Numbers
+ALTER TABLE PortfolioProject..CovidDeaths
+ALTER COLUMN new_cases Float;
+
+ALTER TABLE PortfolioProject..CovidDeaths
+ALTER COLUMN new_deaths Float;
+
+--Select date, 
+--        SUM (new_cases) as TotalCases, 
+--        SUM (new_deaths) as TotalDeaths, 
+--        SUM (new_deaths) /SUM (new_cases) * 100 as DeathPercantage
+--From PortfolioProject..CovidDeaths
+--Where continent is not null
+--Group by date
+--Order by DeathPercantage (Didnt work due to divide by zero error, added a case expression as shown below)
+
+SELECT 
+    date, 
+    SUM(new_cases) AS TotalCases, 
+    SUM(new_deaths) AS TotalDeaths,
+    CASE 
+        WHEN SUM(new_cases) = 0 OR SUM(new_cases) IS NULL THEN NULL
+        ELSE (SUM(new_deaths) * 100.0 / SUM(new_cases))
+    END AS DeathPercentage
+FROM PortfolioProject..CovidDeaths
+WHERE continent IS NOT NULL
+GROUP BY date
+ORDER BY DeathPercentage DESC
+
+-- Overall Global Numbers
+
+Select SUM (new_cases) as TotalCases, SUM (new_deaths) as TotalDeaths, SUM (new_deaths) /SUM (new_cases) * 100 as DeathPercantage
+From PortfolioProject..CovidDeaths
+Where continent is not null
+
+-- Joining tables
+
+SELECT *
+FROM PortfolioProject..CovidDeaths de
+join PortfolioProject..CovidVaccinations va
+    ON de.location = va.location
+    and de.date = va.date
+
+-- Total Population vs Vaccinations
+
+SELECT de.continent, de.location, de.date, de.population, va.new_vaccinations
+FROM PortfolioProject..CovidDeaths de
+join PortfolioProject..CovidVaccinations va
+    ON de.location = va.location
+    and de.date = va.date
+Where de.continent is not null
+AND de.location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+Order by 2,3
+
+ALTER TABLE PortfolioProject..CovidVaccinations
+ALTER COLUMN new_vaccinations FLOAT
+
+SELECT de.continent, de.location, de.date, de.population, va.new_vaccinations,
+    SUM (va.new_vaccinations) OVER (Partition by de.location ORDER BY de.location, de.date) as RollingPeopleVaccinated
+FROM PortfolioProject..CovidDeaths de
+join PortfolioProject..CovidVaccinations va
+    ON de.location = va.location
+    and de.date = va.date
+Where de.continent is not null
+AND de.location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+
+--TEMP table
+
+Drop table if exists #PercentPopulationVaccinated
+Create table #PercentPopulationVaccinated
+(
+Continent nvarchar (255),
+Location nvarchar (255),
+Date datetime,
+Population float,
+New_vaccinations float,
+RollingPeopleVaccinated float
+)
+
+Insert into #PercentPopulationVaccinated
+SELECT de.continent, de.location, de.date, de.population, va.new_vaccinations,
+    SUM (va.new_vaccinations) OVER (Partition by de.location ORDER BY de.location, de.date) as RollingPeopleVaccinated
+FROM PortfolioProject..CovidDeaths de
+join PortfolioProject..CovidVaccinations va
+    ON de.location = va.location
+    and de.date = va.date
+Where de.continent is not null
+AND de.location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
+
+SELECT *, (RollingPeopleVaccinated/population) * 100
+FROM #PercentPopulationVaccinated
+
+--Creating view to store data for later visualisations
+
+Create View PercentPopulationVaccinated as
+SELECT de.continent, de.location, de.date, de.population, va.new_vaccinations,
+    SUM (va.new_vaccinations) OVER (Partition by de.location ORDER BY de.location, de.date) as RollingPeopleVaccinated
+FROM PortfolioProject..CovidDeaths de
+join PortfolioProject..CovidVaccinations va
+    ON de.location = va.location
+    and de.date = va.date
+Where de.continent is not null
+AND de.location NOT IN ('World', 'Africa', 'South America', 'Europe', 'European Union', 'Oceania', 'Asia', 'North America', 'International')
